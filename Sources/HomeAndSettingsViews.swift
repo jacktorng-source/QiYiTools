@@ -5,6 +5,12 @@ struct HomeView: View {
     @EnvironmentObject var monitor: HomeMonitor
     @EnvironmentObject var settings: AppSettings
 
+    private var floorStatusText: String {
+        if !settings.barometerEnabled { return "已停用（只靠藍牙）" }
+        if !monitor.barometerAvailable { return "氣壓計不可用（只靠藍牙）" }
+        return monitor.floorConfirmed ? "已確認（達 \(Int(settings.floorHeightThreshold)) m）" : "未確認（門檻 \(Int(settings.floorHeightThreshold)) m）"
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -13,6 +19,8 @@ struct HomeView: View {
                     LabeledContent("音響訊號", value: monitor.lastRSSI.map { "\($0) dBm" } ?? "—")
                     LabeledContent("最佳訊號", value: monitor.bestRSSI.map { "\($0) dBm" } ?? "—")
                     LabeledContent("門檻", value: "\(Int(settings.rssiThreshold)) dBm 持續 5 秒")
+                    LabeledContent("相對高度上升", value: monitor.altitudeDelta.map { String(format: "%.1f m", $0) } ?? "—")
+                    LabeledContent("樓層確認", value: floorStatusText)
                     if let t = monitor.lastTriggeredAt {
                         LabeledContent("上次觸發", value: t.formatted(date: .omitted, time: .standard))
                     }
@@ -68,6 +76,18 @@ struct SettingsView: View {
                     TextField("觸發信收件者", text: $settings.triggerEmail)
                         .textInputAutocapitalization(.never)
                     TextField("觸發信主旨", text: $settings.triggerSubject)
+                }
+                Section("樓層確認（氣壓計）") {
+                    Toggle("啟用氣壓計樓層確認", isOn: $settings.barometerEnabled)
+                    HStack {
+                        Text("上升門檻")
+                        Slider(value: $settings.floorHeightThreshold, in: 10...60, step: 1)
+                        Text("\(Int(settings.floorHeightThreshold)) m")
+                            .monospacedDigit()
+                    }
+                    Text("進入住家範圍後，相對高度上升達門檻即確認已到樓層（1→13 樓約 36 m，預設 33 m 留誤差）。氣壓計是加分確認：停用或不可用時只靠藍牙；藍牙連續達標滿 60 秒也可觸發，不會卡住。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 Section("住家位置") {
                     LabeledContent("緯度", value: settings.homeLatitude == 0 ? "未設定" : String(format: "%.6f", settings.homeLatitude))

@@ -2,10 +2,18 @@ import Foundation
 import UIKit
 import CoreBluetooth
 import CoreLocation
+import CoreMotion
 import UserNotifications
 
 /// 到家偵測：住家 geofence 喚醒 App → 背景 BLE 掃描 Harman Kardon →
 /// RSSI 達門檻持續 5 秒 → 寄出觸發信（沿用既有郵件自動化）並發本機通知。
+///
+/// 樓層確認（氣壓計）：進住家範圍時以當下相對高度為基準，CMAltimeter 追蹤
+/// 相對高度上升；上升達門檻（預設 33 m，約 1→13 樓）即 floorConfirmed。
+/// 觸發條件 = 藍牙名稱比對且 RSSI 達門檻持續 5 秒，並且
+/// （floorConfirmed 或氣壓計停用/不可用或藍牙連續達標滿 60 秒）。
+/// 氣壓計是加分確認，不會成為卡住觸發的單點故障（例如監測啟動時人已在家、
+/// 相對高度不會上升時，靠藍牙連續達標 60 秒仍可觸發）。
 ///
 /// 防凍結說明：iOS 不允許任何 App 保證不被凍結。本工具用兩個系統背景模式
 /// （bluetooth-central、location）讓系統在事件發生時喚醒 App，
@@ -17,9 +25,18 @@ final class HomeMonitor: NSObject, ObservableObject {
     @Published var bestRSSI: Int?
     @Published var statusText = "尚未啟動"
     @Published var lastTriggeredAt: Date?
+    /// 目前相對高度（公尺，CMAltimeter 讀數；基準見 baselineAltitude）。
+    @Published var relativeAltitude: Double?
+    /// 相對高度相對基準的上升量（公尺）。
+    @Published var altitudeDelta: Double?
+    @Published var floorConfirmed = false
+    @Published var barometerAvailable = CMAltimeter.isRelativeAltitudeAvailable()
 
     private var central: CBCentralManager?
     private var locationManager: CLLocationManager?
+    private let altimeter = CMAltimeter()
+    private var baselineAltitude: Double?
+    private var altimeterRunning = false
     private weak var settings: AppSettings?
 
     private var aboveThresholdSince: Date?
@@ -46,17 +63,61 @@ final class HomeMonitor: NSObject, ObservableObject {
         locationManager?.requestAlwaysAuthorization()
         startRegionMonitoring(settings: settings)
         startScanning()
+        startAltimeter()
         isMonitoring = true
         statusText = "監測中：等待進入住家範圍或掃描到音響"
     }
 
     func stop() {
         central?.stopScan()
+        stopAltimeter()
         if let lm = locationManager {
             for region in lm.monitoredRegions { lm.stopMonitoring(for: region) }
         }
         isMonitoring = false
         statusText = "已停止"
+    }
+
+    // MARK: - 氣壓計樓層確認
+
+    private func startAltimeter() {
+        guard let settings, settings.barometerEnabled else {
+            barometerAvailable = CMAltimeter.isRelativeAltitudeAvailable()
+            return
+        }
+        barometerAvailable = CMAltimeter.isRelativeAltitudeAvailable()
+        guard barometerAvailable, !altimeterRunning else { return }
+        altimeterRunning = true
+        altimeter.startRelativeAltitudeUpdates(to: .main) { [weak self] data, _ in
+            guard let self, let data else { return }
+            Task { @MainActor in
+                self.handleAltitude(data.relativeAltitude.doubleValue)
+            }
+        }
+    }
+
+    private func stopAltimeter() {
+        altimeter.stopRelativeAltitudeUpdates()
+        altimeterRunning = false
+    }
+
+    private func handleAltitude(_ altitude: Double) {
+        relativeAltitude = altitude
+        if baselineAltitude == nil { baselineAltitude = altitude }
+        guard let baseline = baselineAltitude, let settings else { return }
+        let delta = altitude - baseline
+        altitudeDelta = delta
+        if settings.barometerEnabled, !floorConfirmed, delta >= settings.floorHeightThreshold {
+            floorConfirmed = true
+            statusText = "樓層已確認（相對高度上升 \(String(format: "%.1f", delta)) m）"
+        }
+    }
+
+    /// 進住家範圍時重置基準：以當下相對高度為 1 樓基準，重新累計上升量。
+    private func resetAltitudeBaseline() {
+        floorConfirmed = false
+        baselineAltitude = relativeAltitude
+        altitudeDelta = relativeAltitude == nil ? nil : 0
     }
 
     private func startScanning() {
@@ -88,8 +149,14 @@ final class HomeMonitor: NSObject, ObservableObject {
         bestRSSI = max(bestRSSI ?? rssi, rssi)
         if Double(rssi) >= settings.rssiThreshold {
             if aboveThresholdSince == nil { aboveThresholdSince = Date() }
-            if let since = aboveThresholdSince, Date().timeIntervalSince(since) >= 5 {
+            let sustained = Date().timeIntervalSince(aboveThresholdSince ?? Date())
+            // 樓層條件：已確認樓層、氣壓計停用/不可用、或藍牙連續達標滿 60 秒（備援）。
+            let floorOK = floorConfirmed || !settings.barometerEnabled || !barometerAvailable || sustained >= 60
+            if sustained >= 5, floorOK {
                 triggerArrival()
+            } else if sustained >= 5 {
+                let deltaText = altitudeDelta.map { String(format: "%.1f", $0) } ?? "—"
+                statusText = "訊號達標（\(rssi) dBm），等待樓層確認（已上升 \(deltaText) m／門檻 \(Int(settings.floorHeightThreshold)) m，連續達標 60 秒亦可觸發）"
             } else {
                 statusText = "訊號達標（\(rssi) dBm），持續確認中…"
             }
@@ -140,6 +207,7 @@ extension HomeMonitor: CBCentralManagerDelegate {
         Task { @MainActor in
             self.isMonitoring = true
             self.statusText = "已由系統喚醒，恢復掃描"
+            self.startAltimeter()
             self.startScanning()
         }
     }
@@ -163,6 +231,8 @@ extension HomeMonitor: CLLocationManagerDelegate {
             self.statusText = "已進入住家範圍，開始掃描音響"
             self.bestRSSI = nil
             self.aboveThresholdSince = nil
+            self.startAltimeter()
+            self.resetAltitudeBaseline()
             self.startScanning()
             // 背景時間有限，請求延長背景執行
             var taskID: UIBackgroundTaskIdentifier = .invalid
@@ -180,6 +250,9 @@ extension HomeMonitor: CLLocationManagerDelegate {
             self.statusText = "已離開住家範圍"
             self.aboveThresholdSince = nil
             self.lastTriggerDate = nil
+            self.floorConfirmed = false
+            self.baselineAltitude = nil
+            self.altitudeDelta = nil
         }
     }
 

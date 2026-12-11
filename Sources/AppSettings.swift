@@ -28,6 +28,14 @@ final class AppSettings: ObservableObject {
     @Published var triggerSubject: String {
         didSet { UserDefaults.standard.set(triggerSubject, forKey: "triggerSubject") }
     }
+    /// 是否啟用氣壓計樓層確認（加分確認，可停用）。
+    @Published var barometerEnabled: Bool {
+        didSet { UserDefaults.standard.set(barometerEnabled, forKey: "barometerEnabled") }
+    }
+    /// 樓層確認門檻：相對高度上升達此公尺數視為已到 13 樓（1→13 樓約 36 m，預設 33 留誤差）。
+    @Published var floorHeightThreshold: Double {
+        didSet { UserDefaults.standard.set(floorHeightThreshold, forKey: "floorHeightThreshold") }
+    }
 
     init() {
         let d = UserDefaults.standard
@@ -39,6 +47,8 @@ final class AppSettings: ObservableObject {
         homeRadius = d.object(forKey: "homeRadius") as? Double ?? 15
         triggerEmail = d.string(forKey: "triggerEmail") ?? "jacktorng@icloud.com"
         triggerSubject = d.string(forKey: "triggerSubject") ?? "打開音響"
+        barometerEnabled = d.object(forKey: "barometerEnabled") as? Bool ?? true
+        floorHeightThreshold = d.object(forKey: "floorHeightThreshold") as? Double ?? 33
     }
 
     var appSpecificPassword: String {
