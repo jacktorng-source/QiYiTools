@@ -14,6 +14,8 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: 七億小工具
+        CFBundleShortVersionString: "1.1"
+        CFBundleVersion: "2"
         UILaunchStoryboardName: ""
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
