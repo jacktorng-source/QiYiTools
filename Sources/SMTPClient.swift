@@ -49,7 +49,7 @@ enum SMTPClient {
         MIME-Version: 1.0\r
         Content-Type: text/plain; charset=UTF-8\r
         Content-Transfer-Encoding: base64\r
-        X-QiYiChat: 1\r
+        X-QiYiTools: 1\r
         \r
         \(Data(body.utf8).base64EncodedString(options: [.lineLength76Characters, .endLineWithLineFeed]))\r
         .\r
@@ -131,7 +131,7 @@ final class LineConnection {
         }
     }
 
-    /// 讀取指定位元組數（IMAP literal 用）。
+    /// 讀取指定位元組數（literal 用）。
     func readBytes(_ count: Int) async throws -> Data {
         while buffer.count < count {
             try await waitForData()

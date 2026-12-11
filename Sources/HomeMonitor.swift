@@ -7,8 +7,8 @@ import UserNotifications
 /// 到家偵測：住家 geofence 喚醒 App → 背景 BLE 掃描 Harman Kardon →
 /// RSSI 達門檻持續 5 秒 → 寄出觸發信（沿用既有郵件自動化）並發本機通知。
 ///
-/// 防凍結說明：iOS 不允許任何 App 保證不被凍結。本工具用三個系統背景模式
-/// （bluetooth-central、location、fetch）讓系統在事件發生時喚醒 App，
+/// 防凍結說明：iOS 不允許任何 App 保證不被凍結。本工具用兩個系統背景模式
+/// （bluetooth-central、location）讓系統在事件發生時喚醒 App，
 /// 掃描在手機端本地執行，不依賴 Muse App 的連線通道。
 @MainActor
 final class HomeMonitor: NSObject, ObservableObject {

@@ -6,10 +6,6 @@ final class AppSettings: ObservableObject {
     @Published var icloudEmail: String {
         didSet { UserDefaults.standard.set(icloudEmail, forKey: "icloudEmail") }
     }
-    /// 七億的 Muse Mail 信箱（完成 Muse Mail 設定後填入）
-    @Published var museMailAddress: String {
-        didSet { UserDefaults.standard.set(museMailAddress, forKey: "museMailAddress") }
-    }
     @Published var speakerNameKeyword: String {
         didSet { UserDefaults.standard.set(speakerNameKeyword, forKey: "speakerNameKeyword") }
     }
@@ -36,12 +32,11 @@ final class AppSettings: ObservableObject {
     init() {
         let d = UserDefaults.standard
         icloudEmail = d.string(forKey: "icloudEmail") ?? ""
-        museMailAddress = d.string(forKey: "museMailAddress") ?? "muse-700000000@muse.ai"
         speakerNameKeyword = d.string(forKey: "speakerNameKeyword") ?? "Harman"
         rssiThreshold = d.object(forKey: "rssiThreshold") as? Double ?? -75
         homeLatitude = d.object(forKey: "homeLatitude") as? Double ?? 0
         homeLongitude = d.object(forKey: "homeLongitude") as? Double ?? 0
-        homeRadius = d.object(forKey: "homeRadius") as? Double ?? 30
+        homeRadius = d.object(forKey: "homeRadius") as? Double ?? 15
         triggerEmail = d.string(forKey: "triggerEmail") ?? "jacktorng@icloud.com"
         triggerSubject = d.string(forKey: "triggerSubject") ?? "打開音響"
     }
@@ -49,10 +44,6 @@ final class AppSettings: ObservableObject {
     var appSpecificPassword: String {
         get { Keychain.read(account: "icloudAppPassword") ?? "" }
         set { Keychain.write(account: "icloudAppPassword", value: newValue) }
-    }
-
-    var mailConfigured: Bool {
-        !icloudEmail.isEmpty && !appSpecificPassword.isEmpty && !museMailAddress.isEmpty
     }
 }
 

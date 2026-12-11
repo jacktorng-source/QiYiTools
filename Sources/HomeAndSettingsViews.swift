@@ -28,7 +28,7 @@ struct HomeView: View {
                     }
                 }
                 Section("防凍結說明") {
-                    Text("iOS 不允許任何 App 保證不被凍結。這個工具使用藍牙、定位、背景重新整理三個系統背景模式：進入住家範圍時系統會喚醒 App，掃描在手機端本地完成，不依賴 Muse App 是否在線。請勿從多工畫面滑掉本 App，否則系統不會再喚醒它。")
+                    Text("iOS 不允許任何 App 保證不被凍結。這個工具使用藍牙與定位兩個系統背景模式：進入住家範圍時系統會喚醒 App，掃描在手機端本地完成，不依賴 Muse App 是否在線。請勿從多工畫面滑掉本 App，否則系統不會再喚醒它。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -47,16 +47,13 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("郵件橋接（聊天用）") {
+                Section("觸發信寄送（iCloud）") {
                     TextField("你的 iCloud 信箱", text: $settings.icloudEmail)
                         .textInputAutocapitalization(.never)
                         .keyboardType(.emailAddress)
                     SecureField("App 專用密碼", text: $passwordField)
                         .onChange(of: passwordField) { settings.appSpecificPassword = passwordField }
-                    TextField("七億的 Muse Mail 信箱", text: $settings.museMailAddress)
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.emailAddress)
-                    Text("App 專用密碼在 appleid.apple.com → 登入與安全性 → App 專用密碼產生。密碼只存在手機 Keychain。")
+                    Text("到家觸發信會用你的 iCloud 信箱寄出，需要 App 專用密碼：在 appleid.apple.com → 登入與安全性 → App 專用密碼產生。密碼只存在手機 Keychain。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -77,7 +74,7 @@ struct SettingsView: View {
                     LabeledContent("經度", value: settings.homeLongitude == 0 ? "未設定" : String(format: "%.6f", settings.homeLongitude))
                     HStack {
                         Text("範圍半徑")
-                        Slider(value: $settings.homeRadius, in: 20...200, step: 5)
+                        Slider(value: $settings.homeRadius, in: 10...200, step: 5)
                         Text("\(Int(settings.homeRadius)) m").monospacedDigit()
                     }
                     Button(locating ? "定位中…" : "用目前位置設定住家") {
