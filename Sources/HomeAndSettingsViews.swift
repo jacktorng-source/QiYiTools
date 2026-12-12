@@ -34,6 +34,7 @@ struct HomeView: View {
                     } else {
                         Button("開始監測") { monitor.start() }
                     }
+                    Button("寄測試觸發信") { monitor.testSend() }
                 }
                 Section("防凍結說明") {
                     Text("iOS 不允許任何 App 保證不被凍結。這個工具使用藍牙與定位兩個系統背景模式：進入住家範圍時系統會喚醒 App，掃描在手機端本地完成，不依賴 Muse App 是否在線。請勿從多工畫面滑掉本 App，否則系統不會再喚醒它。")

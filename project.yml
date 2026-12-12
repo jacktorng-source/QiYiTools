@@ -14,8 +14,8 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: 七億小工具
-        CFBundleShortVersionString: "1.1"
-        CFBundleVersion: "2"
+        CFBundleShortVersionString: "1.2"
+        CFBundleVersion: "3"
         UILaunchStoryboardName: ""
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -27,11 +27,12 @@ targets:
         NSBluetoothAlwaysUsageDescription: 用於在背景掃描 Harman Kardon 音響訊號，判斷你是否已回到房間。
         NSLocationAlwaysAndWhenInUseUsageDescription: 用於偵測你回到住家範圍，喚醒 App 進行音響掃描。
         NSLocationWhenInUseUsageDescription: 用於設定住家位置。
+        NSMotionUsageDescription: 用於氣壓計相對高度，確認你已回到住的樓層。
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qiyi.tools
-        MARKETING_VERSION: "1.1"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "1.2"
+        CURRENT_PROJECT_VERSION: "3"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

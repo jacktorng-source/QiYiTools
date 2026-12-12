@@ -166,6 +166,25 @@ final class HomeMonitor: NSObject, ObservableObject {
         }
     }
 
+    func testSend() {
+        guard let settings else { return }
+        statusText = "正在寄測試觸發信…"
+        Task {
+            let config = SMTPClient.Config(username: settings.icloudEmail,
+                                           password: settings.appSpecificPassword,
+                                           from: settings.icloudEmail)
+            do {
+                try await SMTPClient.send(config: config,
+                                          to: settings.triggerEmail,
+                                          subject: settings.triggerSubject,
+                                          body: "七億小工具測試觸發信。")
+                statusText = "測試信已寄出，音響應開始播放"
+            } catch {
+                statusText = "測試信寄出失敗：\(error.localizedDescription)"
+            }
+        }
+    }
+
     private func triggerArrival() {
         guard let settings else { return }
         if let last = lastTriggerDate, Date().timeIntervalSince(last) < triggerCooldown { return }
